@@ -1,3 +1,7 @@
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 400; font-display: swap; src: url(fonts/atkinson-400.woff2); }
+@font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 700; font-display: swap; src: url(fonts/atkinson-700.woff2); }
+@font-face { font-family: 'Big Shoulders Stencil Display'; font-weight: 700; font-display: swap; src: url(fonts/big-700.woff2); }
+
 :root {
   --night: #0c2a35;
   --ink: #091f28;
@@ -74,6 +78,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #actions .main { background: var(--lamp); border-color: var(--lamp); color: var(--ink); font-weight: 700; }
 #actions input { flex: 1; min-width: 12rem; padding: .6rem; font: inherit; }
 small { display: block; font-size: .9rem; color: var(--mist); }
+
+/* For screen readers: what the pictures show. */
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 #log { margin-top: 1.75rem; }
 h2 { font-size: 1rem; }

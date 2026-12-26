@@ -114,9 +114,11 @@ function horn() {
 function coach() {
   if (night.number !== 0 || lives > 1) return '';
   if (heard === 1) return 'Four ships arrive at dawn, one after another. Messages will tell the keeper about their order. ';
-  if (heard === 2) return 'The keeper has room for two memories, and now has two. ';
-  if (heard === 3 && full()) return 'Too many. Two of these are about Marigold: pick both and see what they add up to. ';
-  if (heard === 4 && full()) return 'One of these no longer matters. Pick it and let it go. ';
+  if (heard === 2 && hand.length === 2) return 'The keeper has room for two memories, and now has two. ';
+  const [first, , third] = night.messages;
+  if (full() && hand.includes(first) && hand.includes(third)) return 'Too many. Two of these are about Marigold: pick both and see what they add up to. ';
+  const spare = (s) => known(night.lang, hand.filter((other) => other !== s)) === known(night.lang, hand);
+  if (full() && hand.some(spare)) return 'One of these no longer matters. Pick it and let it go. ';
   return '';
 }
 
@@ -149,6 +151,8 @@ function render() {
   document.body.classList.toggle('won', over && places.every((p) => p !== null));
   $('sea').style.setProperty('--fog', Math.log(count(known(lang, hand))) / Math.log(lang.orders.length));
   $('status').textContent = status(places);
+  const placed = places.flatMap((place, i) => (place === null ? [] : `${SHIPS[i]} is ${ORDINALS[place]}.`));
+  $('heard').textContent = [`Message ${heard}: ${say(messages[heard - 1], n)}.`, ...placed].join(' ');
 
   const cards = hand.map((s, i) => {
     const card = el('button', { className: 'card', type: 'button', disabled: over }, sentence(s));
@@ -221,7 +225,9 @@ async function copy(button) {
     await navigator.clipboard.writeText(text);
     button.textContent = 'Copied';
   } catch {
-    button.replaceWith(el('input', { value: text, readOnly: true, ariaLabel: 'Your result, ready to copy' }));
+    const box = el('input', { value: text, readOnly: true, ariaLabel: 'Your result, ready to copy' });
+    button.replaceWith(box);
+    box.select();
   }
 }
 
