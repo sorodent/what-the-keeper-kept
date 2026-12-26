@@ -18,6 +18,8 @@ const today = () => {
   return Math.max(1, Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(2026, 11, 25)) / 864e5));
 };
 
+const sea = Object.assign(new Audio(), { src: 'sea.mp3', loop: true, preload: 'none', volume: 0.6 });
+
 let night, hand, heard, picked, lives, over, hint;
 
 function el(tag, props = {}, ...children) {
@@ -39,7 +41,7 @@ function open(number) {
   const { n } = night.lang;
   $('ships').replaceChildren(...SHIPS.slice(0, n).map((_, i) => {
     const ship = el('div', { className: 'ship' });
-    ship.innerHTML = `<svg viewBox="0 0 60 60"><path stroke="#091f28" stroke-width="2.5" d="M20 6v40"/><svg x="21" y="7" width="26" height="26" viewBox="0 0 24 24">${FLAGS[i]}</svg><path fill="#091f28" d="M4 42h52l-8 13H13z"/></svg>`;
+    ship.innerHTML = `<svg viewBox="0 0 60 60"><path stroke="#e4ebe8" stroke-width="2.5" d="M20 6v40"/><svg x="21" y="7" width="26" height="26" viewBox="0 0 24 24">${FLAGS[i]}</svg><path fill="#e4ebe8" d="M4 42h52l-8 13H13z"/><path fill="#d8392b" d="m9.5 49 3.5 6h35l3.7-6z"/></svg>`;
     return ship;
   }));
   $('berths').replaceChildren(...ORDINALS.slice(0, n).map((o) => el('li', { textContent: o })));
@@ -60,9 +62,16 @@ function live() {
 }
 
 function listen() {
-  hand.push(night.messages[heard++]);
+  const message = night.messages[heard++];
+  if (!hand.includes(message)) hand.push(message);
   picked = [];
   render();
+  focusNext();
+}
+
+// The button that was just pressed is gone, so keep the keyboard somewhere useful.
+function focusNext() {
+  ($('actions').querySelector('button') ?? $('hand').querySelector('button')).focus({ preventScroll: true });
 }
 
 const full = () => hand.length > night.room;
@@ -72,7 +81,34 @@ function replace(gone, into) {
   if (into && !hand.includes(into)) hand.push(into);
   picked = [];
   render();
-  $('actions').querySelector('button')?.focus();
+  focusNext();
+}
+
+function dawn() {
+  over = true;
+  picked = [];
+  if (night.number === 0 && settled(night.lang, hand).every((p) => p !== null)) store(true);
+  render();
+  focusNext();
+  if (!sea.paused) horn();
+}
+
+// Two low notes from a foghorn: one long blast if every ship is home, two short if not.
+function horn() {
+  const audio = new AudioContext();
+  const blasts = document.body.classList.contains('won') ? [[0, 3]] : [[0, 1.2], [1.8, 1.2]];
+  for (const [at, length] of blasts) {
+    for (const pitch of [98, 147]) {
+      const note = new OscillatorNode(audio, { type: 'triangle', frequency: pitch });
+      const gain = new GainNode(audio, { gain: 0 });
+      gain.gain.setTargetAtTime(0.12, at, 0.15);
+      gain.gain.setTargetAtTime(0, at + length, 0.25);
+      note.connect(gain).connect(audio.destination);
+      note.start(at);
+      note.stop(at + length + 2);
+    }
+  }
+  setTimeout(() => audio.close(), 6000);
 }
 
 function coach() {
@@ -106,7 +142,8 @@ function render() {
   [...$('ships').children].forEach((ship, i) => {
     const place = places[i];
     ship.classList.toggle('sure', place !== null);
-    ship.style.setProperty('--at', place ?? i);
+    ship.style.setProperty('--at', place ?? 0);
+    ship.style.setProperty('--i', i);
   });
   document.body.classList.toggle('over', over);
   document.body.classList.toggle('won', over && places.every((p) => p !== null));
@@ -155,16 +192,26 @@ function actions(places) {
   if (!over) {
     if (full()) return [];
     if (heard < night.messages.length) return [button(`Hear message ${heard + 1} of ${night.messages.length}`, listen, 'main')];
-    return [button('Wait for dawn', () => { over = true; picked = []; render(); $('actions').querySelector('button').focus(); }, 'main')];
+    return [button('Wait for dawn', dawn, 'main')];
   }
   const won = places.every((p) => p !== null);
   const out = [];
   if (!won) out.push(button('Live this night again', live, 'main'));
-  if (!won && lives > 1 && !hint) out.push(button('Show me a way', () => { hint = true; render(); }));
+  if (!won && lives > 1 && !hint) out.push(button('Show me a way', () => { hint = true; render(); focusNext(); }));
   if (won && night.number !== 0) out.push(button('Copy result', (e) => copy(e.target), 'main'));
   if (night.number !== today()) out.push(button("Play tonight's", () => open(today()), won && night.number === 0 ? 'main' : ''));
   if (night.number !== 0) out.push(button('Another night', () => open(1000 + Math.floor(Math.random() * 9000))));
   return out;
+}
+
+// Whether the first night has been won. Without storage, every visit starts with the first night.
+function store(done) {
+  try {
+    if (done) localStorage.setItem('keeper-learned', '1');
+    return localStorage.getItem('keeper-learned') === '1';
+  } catch {
+    return false;
+  }
 }
 
 async function copy(button) {
@@ -200,8 +247,14 @@ function log() {
   ];
 }
 
+$('sound').onclick = async () => {
+  if (sea.paused) await sea.play().catch(() => {});
+  else sea.pause();
+  $('sound').setAttribute('aria-pressed', !sea.paused);
+};
+
 const asked = Number(new URLSearchParams(location.search).get('night'));
-const SEEN = 'keeper-seen';
-let seen = true;
-try { seen = localStorage.getItem(SEEN); localStorage.setItem(SEEN, '1'); } catch { /* private mode: start with tonight */ }
-open(Number.isInteger(asked) && asked > 0 && asked < 1e6 ? asked : seen ? today() : 0);
+const linked = new URLSearchParams(location.search).has('night') && Number.isInteger(asked) && asked >= 0 && asked < 1e6;
+const learned = store();
+$('how').open = linked && asked > 0 && !learned;
+open(linked ? asked : learned ? today() : 0);

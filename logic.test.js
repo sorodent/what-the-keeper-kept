@@ -39,6 +39,11 @@ test('masks mean what the sentences say', () => {
   );
 });
 
+test('counting bits agrees with counting ones', () => {
+  for (const { mask, size } of language(5).sentences) assert.equal(size, mask.toString(2).replaceAll('0', '').length);
+  assert.equal(count(language(5).all), 120);
+});
+
 test('a fusion never says more than its two memories did', () => {
   for (const n of [4, 5]) {
     const lang = language(n);

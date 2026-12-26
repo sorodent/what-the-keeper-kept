@@ -22,4 +22,4 @@ At dawn the keeper knows only what the kept memories prove. The player's own mem
 7. No packages, no server, no tracking. No console errors.
 
 ## Not doing
-Accounts, streaks, leaderboards, sound, difficulty settings.
+Accounts, streaks, leaderboards, difficulty settings.

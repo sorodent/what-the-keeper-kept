@@ -25,7 +25,12 @@ function permutations(n) {
 
 export function count(mask) {
   let total = 0;
-  for (; mask; mask &= mask - 1n) total++;
+  for (; mask; mask >>= 32n) { // 32 bits at a time: this is the solver's hottest loop
+    let x = Number(mask & 0xffffffffn);
+    x -= (x >>> 1) & 0x55555555;
+    x = (x & 0x33333333) + ((x >>> 2) & 0x33333333);
+    total += Math.imul((x + (x >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24;
+  }
   return total;
 }
 
@@ -177,6 +182,7 @@ export function makeNight(number) {
   const lang = language(5);
   const room = 3;
   const random = randomFrom(Math.imul(number, 2654435761));
+  const byKind = HEARD.map((kind) => lang.sentences.filter((s) => s.kind === kind));
   const pick = (list) => list[Math.floor(random() * list.length)];
   for (;;) {
     const truth = 1n << BigInt(Math.floor(random() * lang.orders.length));
@@ -184,15 +190,15 @@ export function makeNight(number) {
     let heard = lang.all;
     // Each message is true and tells the player something the earlier ones did not.
     for (let tries = 0; messages.length < 7 && tries < 200; tries++) {
-      const kind = pick(HEARD);
-      const s = pick(lang.sentences.filter((x) => x.kind === kind));
+      const s = pick(pick(byKind));
       if (!(s.mask & truth) || !(heard & ~s.mask)) continue;
       messages.push(s);
       heard &= s.mask;
     }
     if (messages.length < 7 || count(heard) !== 1) continue;
+    if (canWinGreedily(lang, room, messages)) continue; // cheaper than solving, so it goes first
     const path = solve(lang, room, messages);
-    if (!path || fusions(path) < 2 || canWinGreedily(lang, room, messages)) continue;
+    if (!path || fusions(path) < 2) continue;
     return { number, lang, room, messages };
   }
 }

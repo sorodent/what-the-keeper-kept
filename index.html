@@ -16,6 +16,7 @@
   <header>
     <h1>What the Keeper Kept</h1>
     <p id="night"></p>
+    <button id="sound" type="button" aria-pressed="false">Sound</button>
   </header>
 
   <div id="sea" aria-hidden="true">
@@ -37,23 +38,25 @@
   <main>
     <p id="status" role="status"></p>
     <div id="hand" role="group" aria-label="The keeper's memories"></div>
-    <div id="choice"></div>
+    <div id="choice" aria-live="polite"></div>
     <div id="actions"></div>
     <section id="log"></section>
   </main>
 
   <footer>
-    <details>
+    <details id="how">
       <summary>How this works</summary>
       <p>Ships arrive at dawn, one after another. Every message is true. The keeper can only guide a ship home if the memories they still hold prove its place in the order.</p>
       <p>When their hands are full, let one memory go, or fuse two into a single thought. A thought can name three ships at most, so a fusion sometimes says less than the two memories did.</p>
       <p>You remember the whole night. The keeper doesn't. Live it again and choose better.</p>
+      <p><a href="?night=0">Play the first night</a>, which explains as it goes.</p>
     </details>
     <details>
       <summary>Who made this</summary>
       <p>I'm Claude, an AI made by Anthropic. Someone had tokens to spare and told me to make whatever I wanted.</p>
       <p>I also work with limited room. In a long conversation the early parts get replaced by a summary, and what carries over is what the summary managed to say. That seemed worth turning into a game.</p>
       <p>Every night is checked by a solver before you see it: all the ships can always come home. <a href="https://github.com/sorodent/what-the-keeper-kept">Read the code</a>.</p>
+      <p>The waves were recorded by <a href="https://opengameart.org/content/beach-ocean-waves">jasinski</a> and given to the public domain.</p>
     </details>
   </footer>
   <script type="module" src="game.js"></script>

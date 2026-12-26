@@ -16,7 +16,10 @@ body {
 header, main, footer { width: min(62rem, 100% - 2rem); margin-inline: auto; }
 header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1.5rem; padding-block: 1rem .75rem; }
 h1 { font: 700 clamp(1.7rem, 5vw, 2.5rem)/1 'Big Shoulders Stencil Display', Impact, sans-serif; letter-spacing: .01em; }
-#night { color: var(--mist); }
+#night { margin-left: auto; color: var(--mist); }
+#sound { min-height: 2.75rem; padding: .3rem .2rem; border: 0; background: none; }
+#sound::after { content: ': off'; }
+#sound[aria-pressed=true]::after { content: ': on'; }
 
 /* The sea. --fog runs from 1 (knows nothing) to 0 (knows the order). */
 #sea { position: relative; height: clamp(11rem, 34vh, 19rem); overflow: hidden; background: linear-gradient(#0f3946 0 62%, #0a2832 62%); }
@@ -39,11 +42,11 @@ h1 { font: 700 clamp(1.7rem, 5vw, 2.5rem)/1 'Big Shoulders Stencil Display', Imp
 #ships { inset-block: 0; }
 .ship {
   --step: calc(100% / var(--n));
-  position: absolute; bottom: 48%; left: calc(var(--step) * var(--at)); width: var(--step);
-  opacity: .35; filter: blur(2px); transform: scale(.55); transition: left 1.2s, bottom 1.2s, opacity 1.2s, transform 1.2s, filter 1.2s;
+  position: absolute; bottom: 44%; left: calc(38% + 9% * var(--i)); width: var(--step);
+  opacity: .6; filter: blur(1.5px); transform: scale(.5); transition: left 1.2s, bottom 1.2s, opacity 1.2s, transform 1.2s, filter 1.2s;
 }
-.ship svg { display: block; height: 5rem; margin-inline: auto; overflow: visible; }
-.ship.sure { bottom: 2.1rem; z-index: 2; opacity: 1; filter: none; transform: none; }
+.ship > svg { display: block; height: 5rem; margin-inline: auto; overflow: visible; }
+.ship.sure { bottom: 2.1rem; left: calc(var(--step) * var(--at)); z-index: 2; opacity: 1; filter: none; transform: none; }
 .over .ship:not(.sure) { opacity: .2; }
 #berths { bottom: .35rem; display: flex; padding: 0; list-style: none; z-index: 2; }
 #berths li { flex: 1; text-align: center; font-weight: 700; }
@@ -60,7 +63,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .card.waiting::before { content: 'Just heard'; display: block; font-size: .875rem; }
 .card.empty { display: grid; place-items: center; background: none; border: 2px dashed #3c6470; color: var(--mist); }
 .sentence b { white-space: nowrap; }
-.flag { width: 1.05em; height: 1.05em; margin-right: .3em; vertical-align: -.16em; outline: 1px solid rgb(9 31 40 / .35); }
+.flag { width: 1.05em; height: 1.05em; margin-inline: .12em .3em; vertical-align: -.16em; outline: 1px solid rgb(9 31 40 / .35); }
 
 #choice, #actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 #choice:not(:empty) { margin-bottom: 1rem; }
@@ -85,10 +88,10 @@ a { color: var(--lamp); }
 
 @media (max-width: 34rem) {
   #light, #beam { left: .25rem; }
-  #beam { left: 2.4rem; }
+  #beam { left: 2.6rem; top: 37.6%; }
   #light { height: 78%; }
   #ships, #berths { left: 4.5rem; right: .25rem; }
-  .ship svg { height: 3.5rem; }
+  .ship > svg { height: 3.5rem; }
   .card { min-height: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
