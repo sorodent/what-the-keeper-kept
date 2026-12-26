@@ -1,0 +1,96 @@
+:root {
+  --night: #0c2a35;
+  --ink: #091f28;
+  --cloth: #f3f6f2;
+  --lamp: #ffd23f;
+  --mist: #a9c3c6;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  min-height: 100vh;
+  background: var(--night);
+  color: var(--cloth);
+  font: 1.0625rem/1.45 'Atkinson Hyperlegible', system-ui, sans-serif;
+}
+header, main, footer { width: min(62rem, 100% - 2rem); margin-inline: auto; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1.5rem; padding-block: 1rem .75rem; }
+h1 { font: 700 clamp(1.7rem, 5vw, 2.5rem)/1 'Big Shoulders Stencil Display', Impact, sans-serif; letter-spacing: .01em; }
+#night { color: var(--mist); }
+
+/* The sea. --fog runs from 1 (knows nothing) to 0 (knows the order). */
+#sea { position: relative; height: clamp(11rem, 34vh, 19rem); overflow: hidden; background: linear-gradient(#0f3946 0 62%, #0a2832 62%); }
+#dawn { position: absolute; inset: 0; background: linear-gradient(#5d8fa0, #f4b183 52%, #ffe0a3 62%, #3f7480 62%, #24525e); opacity: 0; transition: opacity 2.5s; }
+.over #dawn { opacity: 1; }
+#light { position: absolute; left: max(1rem, 50% - 31rem); bottom: 0; height: 92%; z-index: 2; }
+#beam {
+  position: absolute; left: calc(max(1rem, 50% - 31rem) + 2.5rem); top: 26%; width: 140vw; height: 9rem; margin-top: -4.5rem;
+  background: linear-gradient(90deg, rgb(255 210 63 / .55), transparent 75%);
+  clip-path: polygon(0 48%, 100% 0, 100% 100%, 0 52%);
+  transform-origin: 0 50%; animation: sweep 9s ease-in-out infinite alternate; transition: opacity 2s;
+}
+.over #beam { opacity: 0; }
+@keyframes sweep { from { transform: rotate(-3deg); } to { transform: rotate(16deg); } }
+#fog {
+  position: absolute; inset: 20% -10% 0; z-index: 1; opacity: calc(var(--fog, 1) * .9); transition: opacity 1.2s;
+  background: radial-gradient(40% 40% at 35% 60%, #b9cdd0, transparent), radial-gradient(45% 45% at 65% 45%, #a5bec2, transparent), radial-gradient(40% 50% at 90% 70%, #b9cdd0, transparent);
+}
+#ships, #berths { position: absolute; left: calc(max(1rem, 50% - 31rem) + 6.5rem); right: max(1rem, 50% - 31rem); }
+#ships { inset-block: 0; }
+.ship {
+  --step: calc(100% / var(--n));
+  position: absolute; bottom: 48%; left: calc(var(--step) * var(--at)); width: var(--step);
+  opacity: .35; filter: blur(2px); transform: scale(.55); transition: left 1.2s, bottom 1.2s, opacity 1.2s, transform 1.2s, filter 1.2s;
+}
+.ship svg { display: block; height: 5rem; margin-inline: auto; overflow: visible; }
+.ship.sure { bottom: 2.1rem; z-index: 2; opacity: 1; filter: none; transform: none; }
+.over .ship:not(.sure) { opacity: .2; }
+#berths { bottom: .35rem; display: flex; padding: 0; list-style: none; z-index: 2; }
+#berths li { flex: 1; text-align: center; font-weight: 700; }
+
+main { padding-block: 1.1rem; }
+#status { min-height: 3em; max-width: 44rem; font-size: 1.2rem; }
+#hand { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: .75rem; margin-block: .5rem 1rem; }
+button { font: inherit; color: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
+.card { min-height: 6.5rem; padding: .9rem 1rem; border: 0; border-radius: 3px; text-align: left; background: var(--cloth); color: var(--ink); }
+.card:disabled { cursor: default; }
+.card[aria-pressed=true] { box-shadow: 0 0 0 4px var(--lamp); }
+.card.waiting { background: #cfe0e0; }
+.card.waiting::before { content: 'Just heard'; display: block; font-size: .875rem; }
+.card.empty { display: grid; place-items: center; background: none; border: 2px dashed #3c6470; color: var(--mist); }
+.sentence b { white-space: nowrap; }
+.flag { width: 1.05em; height: 1.05em; margin-right: .3em; vertical-align: -.16em; outline: 1px solid rgb(9 31 40 / .35); }
+
+#choice, #actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+#choice:not(:empty) { margin-bottom: 1rem; }
+#choice p { flex-basis: 100%; }
+#choice button, #actions button { min-height: 2.75rem; padding: .55rem 1.1rem; border: 2px solid var(--mist); border-radius: 3px; background: none; }
+#choice button:hover, #actions button:hover { border-color: var(--lamp); }
+#choice .thought { text-align: left; }
+#actions .main { background: var(--lamp); border-color: var(--lamp); color: var(--ink); font-weight: 700; }
+#actions input { flex: 1; min-width: 12rem; padding: .6rem; font: inherit; }
+small { display: block; font-size: .9rem; color: var(--mist); }
+
+#log { margin-top: 1.75rem; }
+h2 { font-size: 1rem; }
+#log ol { padding-left: 1.6rem; color: var(--mist); }
+#log li { padding-block: .2rem; }
+#log .held { color: var(--cloth); }
+#log .ahead { font-style: italic; }
+footer { padding-block: 1rem 2.5rem; }
+summary { cursor: pointer; padding-block: .5rem; }
+details p { max-width: 40rem; margin-bottom: .7rem; color: var(--mist); }
+a { color: var(--lamp); }
+
+@media (max-width: 34rem) {
+  #light, #beam { left: .25rem; }
+  #beam { left: 2.4rem; }
+  #light { height: 78%; }
+  #ships, #berths { left: 4.5rem; right: .25rem; }
+  .ship svg { height: 3.5rem; }
+  .card { min-height: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before { transition: none !important; animation: none !important; }
+}

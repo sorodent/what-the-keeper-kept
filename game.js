@@ -1,0 +1,207 @@
+import { SHIPS, count, fuse, known, makeNight, say, settled, solve, words } from './logic.js';
+
+const $ = (id) => document.getElementById(id);
+const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th'];
+
+// The real signal flags for J, M, L, T and B.
+const FLAGS = [
+  '<path fill="#1f5fae" d="M0 0h24v24H0z"/><path fill="#fff" d="M0 8h24v8H0z"/>',
+  '<path fill="#1f5fae" d="M0 0h24v24H0z"/><path stroke="#fff" stroke-width="5" d="m0 0 24 24M24 0 0 24"/>',
+  '<path fill="#111" d="M0 0h24v24H0z"/><path fill="#ffd23f" d="M0 0h12v12H0zM12 12h12v12H12z"/>',
+  '<path fill="#fff" d="M0 0h24v24H0z"/><path fill="#d8392b" d="M0 0h8v24H0z"/><path fill="#1f5fae" d="M16 0h8v24h-8z"/>',
+  '<path fill="#d8392b" d="M0 0h24l-8 12 8 12H0z"/>',
+];
+const flag = (ship) => `<svg class="flag" viewBox="0 0 24 24" aria-hidden="true">${FLAGS[ship]}</svg>`;
+
+const today = () => {
+  const now = new Date();
+  return Math.max(1, Math.round((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(2026, 11, 25)) / 864e5));
+};
+
+let night, hand, heard, picked, lives, over, hint;
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function sentence(s) {
+  const node = el('span', { className: 'sentence' });
+  node.innerHTML = words(s, night.lang.n) // only our own words and numbers, never input
+    .map((w) => (typeof w === 'number' ? `<b>${flag(w)}${SHIPS[w]}</b>` : w)).join('');
+  return node;
+}
+
+function open(number) {
+  night = makeNight(number);
+  lives = 0;
+  const { n } = night.lang;
+  $('ships').replaceChildren(...SHIPS.slice(0, n).map((_, i) => {
+    const ship = el('div', { className: 'ship' });
+    ship.innerHTML = `<svg viewBox="0 0 60 60"><path stroke="#091f28" stroke-width="2.5" d="M20 6v40"/><svg x="21" y="7" width="26" height="26" viewBox="0 0 24 24">${FLAGS[i]}</svg><path fill="#091f28" d="M4 42h52l-8 13H13z"/></svg>`;
+    return ship;
+  }));
+  $('berths').replaceChildren(...ORDINALS.slice(0, n).map((o) => el('li', { textContent: o })));
+  $('sea').style.setProperty('--n', n);
+  $('night').textContent = number === 0 ? 'The first night' : number === today() ? `Tonight: night ${number}` : `Night ${number}`;
+  history.replaceState(null, '', number === today() || number === 0 ? location.pathname : `?night=${number}`);
+  live();
+}
+
+function live() {
+  lives++;
+  hand = [];
+  heard = 0;
+  picked = [];
+  over = false;
+  hint = false;
+  listen();
+}
+
+function listen() {
+  hand.push(night.messages[heard++]);
+  picked = [];
+  render();
+}
+
+const full = () => hand.length > night.room;
+
+function replace(gone, into) {
+  hand = hand.filter((s) => !gone.includes(s));
+  if (into && !hand.includes(into)) hand.push(into);
+  picked = [];
+  render();
+  $('actions').querySelector('button')?.focus();
+}
+
+function coach() {
+  if (night.number !== 0 || lives > 1) return '';
+  if (heard === 1) return 'Four ships arrive at dawn, one after another. Messages will tell the keeper about their order. ';
+  if (heard === 2) return 'The keeper has room for two memories, and now has two. ';
+  if (heard === 3 && full()) return 'Too many. Two of these are about Marigold: pick both and see what they add up to. ';
+  if (heard === 4 && full()) return 'One of these no longer matters. Pick it and let it go. ';
+  return '';
+}
+
+function status(places) {
+  const { n } = night.lang;
+  const home = places.filter((p) => p !== null).length;
+  if (over) {
+    if (home === n) return `Dawn. All ${n} ships came home.`;
+    const lost = SHIPS.filter((_, i) => i < n && places[i] === null);
+    return `Dawn. ${home === 0 ? 'No ships' : home === 1 ? 'One ship' : `${home} ships`} came home. ${new Intl.ListFormat('en').format(lost)} ${lost.length === 1 ? 'waits' : 'wait'} in the fog. You remember tonight. The keeper won't.`;
+  }
+  const orders = count(known(night.lang, hand));
+  const sure = orders === 1 ? 'The keeper knows the whole order.' : `The keeper can still imagine ${orders} different orders.`;
+  if (coach()) return coach() + sure;
+  return full() ? `The keeper has room for ${night.room}. Pick one memory to let go, or two to fuse.` : sure;
+}
+
+function render() {
+  const { lang, room, messages } = night;
+  const places = settled(lang, hand);
+  const { n } = lang;
+
+  [...$('ships').children].forEach((ship, i) => {
+    const place = places[i];
+    ship.classList.toggle('sure', place !== null);
+    ship.style.setProperty('--at', place ?? i);
+  });
+  document.body.classList.toggle('over', over);
+  document.body.classList.toggle('won', over && places.every((p) => p !== null));
+  $('sea').style.setProperty('--fog', Math.log(count(known(lang, hand))) / Math.log(lang.orders.length));
+  $('status').textContent = status(places);
+
+  const cards = hand.map((s, i) => {
+    const card = el('button', { className: 'card', type: 'button', disabled: over }, sentence(s));
+    card.setAttribute('aria-pressed', picked.includes(s));
+    if (i === room) card.classList.add('waiting');
+    card.onclick = () => {
+      picked = picked.includes(s) ? picked.filter((p) => p !== s) : [...picked, s].slice(-2);
+      render();
+      $('hand').children[i].focus();
+    };
+    return card;
+  });
+  while (cards.length < room) cards.push(el('div', { className: 'card empty', textContent: 'room for a memory' }));
+  $('hand').replaceChildren(...cards);
+
+  $('choice').replaceChildren(...(over ? [] : choices()));
+  $('actions').replaceChildren(...actions(places));
+  $('log').replaceChildren(...log());
+}
+
+function choices() {
+  if (picked.length === 1) {
+    return [el('button', { type: 'button', textContent: 'Let it go', onclick: () => replace(picked) })];
+  }
+  if (picked.length < 2) return [];
+  const [a, b] = picked;
+  const both = a.mask & b.mask;
+  const options = fuse(night.lang, a, b);
+  if (!options.length) return [el('p', { textContent: "These don't add up to a single thought. Pick another pair, or let one go." })];
+  return [
+    el('p', { textContent: options.length > 1 ? 'Together they could become one of these:' : 'Together they become:' }),
+    ...options.map((s) => {
+      const note = s === a || s === b ? 'already says both' : s.mask === both ? 'loses nothing' : 'loses something';
+      return el('button', { type: 'button', className: 'thought', onclick: () => replace([a, b], s) }, sentence(s), el('small', { textContent: note }));
+    }),
+  ];
+}
+
+function actions(places) {
+  const button = (textContent, onclick, className = '') => el('button', { type: 'button', textContent, onclick, className });
+  if (!over) {
+    if (full()) return [];
+    if (heard < night.messages.length) return [button(`Hear message ${heard + 1} of ${night.messages.length}`, listen, 'main')];
+    return [button('Wait for dawn', () => { over = true; picked = []; render(); $('actions').querySelector('button').focus(); }, 'main')];
+  }
+  const won = places.every((p) => p !== null);
+  const out = [];
+  if (!won) out.push(button('Live this night again', live, 'main'));
+  if (!won && lives > 1 && !hint) out.push(button('Show me a way', () => { hint = true; render(); }));
+  if (won && night.number !== 0) out.push(button('Copy result', (e) => copy(e.target), 'main'));
+  if (night.number !== today()) out.push(button("Play tonight's", () => open(today()), won && night.number === 0 ? 'main' : ''));
+  if (night.number !== 0) out.push(button('Another night', () => open(1000 + Math.floor(Math.random() * 9000))));
+  return out;
+}
+
+async function copy(button) {
+  const url = `${location.origin}${location.pathname}?night=${night.number}`;
+  const text = `What the Keeper Kept, night ${night.number}: all ${night.lang.n} ships home ${lives === 1 ? 'on the first try' : `after ${lives} tries`}. ${url}`;
+  try {
+    await navigator.clipboard.writeText(text);
+    button.textContent = 'Copied';
+  } catch {
+    button.replaceWith(el('input', { value: text, readOnly: true, ariaLabel: 'Your result, ready to copy' }));
+  }
+}
+
+// What the player remembers: everything heard, and on later tries what is still to come.
+function log() {
+  const shown = lives > 1 ? night.messages : night.messages.slice(0, heard);
+  const path = hint && solve(night.lang, night.room, night.messages);
+  const n = night.lang.n;
+  return [
+    el('h2', { textContent: lives > 1 ? 'You remember this night' : 'What you remember' }),
+    el('ol', {}, ...shown.map((s, i) => {
+      const item = el('li', { className: i >= heard ? 'ahead' : hand.includes(s) ? 'held' : '' }, sentence(s));
+      const move = path && path[i];
+      if (move) {
+        item.append(el('small', {
+          textContent: move.type === 'keep' ? 'Keep it.'
+            : move.type === 'drop' ? `Then let go of: ${say(move.gone, n)}.`
+            : `Then fuse: ${say(move.a, n)} + ${say(move.b, n)}. Keep: ${say(move.into, n)}.`,
+        }));
+      }
+      return item;
+    })),
+  ];
+}
+
+const asked = Number(new URLSearchParams(location.search).get('night'));
+const SEEN = 'keeper-seen';
+let seen = true;
+try { seen = localStorage.getItem(SEEN); localStorage.setItem(SEEN, '1'); } catch { /* private mode: start with tonight */ }
+open(Number.isInteger(asked) && asked > 0 && asked < 1e6 ? asked : seen ? today() : 0);

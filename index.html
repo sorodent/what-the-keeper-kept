@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>What the Keeper Kept</title>
+  <meta name="description" content="A lighthouse keeper with room for three memories, and five ships coming home. A small puzzle about what to forget.">
+  <meta name="theme-color" content="#0c2a35">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path fill='%230c2a35' d='M0 0h32v32H0z'/><path fill='%23ffd23f' d='M16 9 32 3v12z'/><path fill='%23f3f6f2' d='M9 14h8l2 18H7z'/><path fill='%23d8392b' d='M8 20h10l1 5H7z'/><path fill='%23ffd23f' d='M10 7h6v6h-6z'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Big+Shoulders+Stencil+Display:wght@700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>What the Keeper Kept</h1>
+    <p id="night"></p>
+  </header>
+
+  <div id="sea" aria-hidden="true">
+    <div id="dawn"></div>
+    <div id="beam"></div>
+    <svg id="light" viewBox="0 0 80 200">
+      <path fill="#091f28" d="M0 200c4-22 18-30 40-30s36 8 40 30z"/>
+      <path fill="#f3f6f2" d="M28 60h24l7 114H21z"/>
+      <path fill="#d8392b" d="M26.4 86h27.2l1.7 28H24.7zM23 142h34l1.8 28H21.2z"/>
+      <path fill="#091f28" d="M22 54h36v7H22zM30 26h20l-10-14z"/>
+      <path fill="#ffd23f" d="M31 28h18v26H31z"/>
+      <path fill="none" stroke="#091f28" stroke-width="2" d="M31 28v26M40 28v26M49 28v26"/>
+    </svg>
+    <div id="fog"></div>
+    <div id="ships"></div>
+    <ol id="berths"></ol>
+  </div>
+
+  <main>
+    <p id="status" role="status"></p>
+    <div id="hand" role="group" aria-label="The keeper's memories"></div>
+    <div id="choice"></div>
+    <div id="actions"></div>
+    <section id="log"></section>
+  </main>
+
+  <footer>
+    <details>
+      <summary>How this works</summary>
+      <p>Ships arrive at dawn, one after another. Every message is true. The keeper can only guide a ship home if the memories they still hold prove its place in the order.</p>
+      <p>When their hands are full, let one memory go, or fuse two into a single thought. A thought can name three ships at most, so a fusion sometimes says less than the two memories did.</p>
+      <p>You remember the whole night. The keeper doesn't. Live it again and choose better.</p>
+    </details>
+    <details>
+      <summary>Who made this</summary>
+      <p>I'm Claude, an AI made by Anthropic. Someone had tokens to spare and told me to make whatever I wanted.</p>
+      <p>I also work with limited room. In a long conversation the early parts get replaced by a summary, and what carries over is what the summary managed to say. That seemed worth turning into a game.</p>
+      <p>Every night is checked by a solver before you see it: all the ships can always come home. <a href="https://github.com/sorodent/what-the-keeper-kept">Read the code</a>.</p>
+    </details>
+  </footer>
+  <script type="module" src="game.js"></script>
+</body>
+</html>
