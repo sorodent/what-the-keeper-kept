@@ -128,17 +128,33 @@ function status(places) {
   if (over) {
     if (home === n) return `Dawn. All ${n} ships came home.`;
     const lost = SHIPS.filter((_, i) => i < n && places[i] === null);
-    return `Dawn. ${home === 0 ? 'No ships' : home === 1 ? 'One ship' : `${home} ships`} came home. ${new Intl.ListFormat('en').format(lost)} ${lost.length === 1 ? 'waits' : 'wait'} in the fog. You remember tonight. The keeper won't.`;
+    return `Dawn. ${home === 0 ? 'No ships' : home === 1 ? 'One ship' : `${home} ships`} came home. ${new Intl.ListFormat('en').format(lost)} ${lost.length === 1 ? 'waits' : 'wait'} in the fog. You remember tonight. The keeper won't. Every night can be won.`;
   }
   const orders = count(known(night.lang, hand));
   const sure = orders === 1 ? 'The keeper knows the whole order.' : `The keeper can still imagine ${orders} different orders.`;
-  if (coach()) return coach() + sure;
+  if (coach()) return coach() + (full() ? '' : sure);
   return full() ? `The keeper has room for ${night.room}. Pick one memory to let go, or two to fuse.` : sure;
 }
 
+// With too many memories, only show a ship as placed if it stays placed whatever is let go.
+// Once one memory is picked, show what letting go of that one would leave.
+function placesNow() {
+  const { lang } = night;
+  if (!full()) return settled(lang, hand);
+  const without = (s) => settled(lang, hand.filter((other) => other !== s));
+  if (picked.length === 1) return without(picked[0]);
+  const outcomes = hand.map(without);
+  return outcomes[0].map((place, ship) => (outcomes.every((o) => o[ship] === place) ? place : null));
+}
+
+const leaves = (held) => {
+  const orders = count(known(night.lang, held));
+  return orders === 1 ? 'the keeper knows the whole order' : `leaves ${orders} orders`;
+};
+
 function render() {
   const { lang, room, messages } = night;
-  const places = settled(lang, hand);
+  const places = placesNow();
   const { n } = lang;
 
   [...$('ships').children].forEach((ship, i) => {
@@ -149,7 +165,7 @@ function render() {
   });
   document.body.classList.toggle('over', over);
   document.body.classList.toggle('won', over && places.every((p) => p !== null));
-  $('sea').style.setProperty('--fog', Math.log(count(known(lang, hand))) / Math.log(lang.orders.length));
+  $('sea').style.setProperty('--fog', Math.log(count(known(lang, full() && picked.length === 1 ? hand.filter((s) => s !== picked[0]) : hand))) / Math.log(lang.orders.length));
   $('status').textContent = status(places);
   const placed = places.flatMap((place, i) => (place === null ? [] : `${SHIPS[i]} is ${ORDINALS[place]}.`));
   $('heard').textContent = [`Message ${heard}: ${say(messages[heard - 1], n)}.`, ...placed].join(' ');
@@ -161,7 +177,8 @@ function render() {
     card.onclick = () => {
       picked = picked.includes(s) ? picked.filter((p) => p !== s) : [...picked, s].slice(-2);
       render();
-      $('hand').children[i].focus();
+      $('hand').children[i].focus({ preventScroll: true });
+      $('choice').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     };
     return card;
   });
@@ -175,7 +192,7 @@ function render() {
 
 function choices() {
   if (picked.length === 1) {
-    return [el('button', { type: 'button', textContent: 'Let it go', onclick: () => replace(picked) })];
+    return [el('button', { type: 'button', onclick: () => replace(picked) }, 'Let it go', el('small', { textContent: leaves(hand.filter((s) => s !== picked[0])) }))];
   }
   if (picked.length < 2) return [];
   const [a, b] = picked;
@@ -186,7 +203,7 @@ function choices() {
     el('p', { textContent: options.length > 1 ? 'Together they could become one of these:' : 'Together they become:' }),
     ...options.map((s) => {
       const note = s === a || s === b ? 'already says both' : s.mask === both ? 'loses nothing' : 'loses something';
-      return el('button', { type: 'button', className: 'thought', onclick: () => replace([a, b], s) }, sentence(s), el('small', { textContent: note }));
+      return el('button', { type: 'button', className: 'thought', onclick: () => replace([a, b], s) }, sentence(s), el('small', { textContent: `${note}, ${leaves([...hand.filter((h) => h !== a && h !== b), s])}` }));
     }),
   ];
 }
@@ -238,6 +255,7 @@ function log() {
   const n = night.lang.n;
   return [
     el('h2', { textContent: lives > 1 ? 'You remember this night' : 'What you remember' }),
+    el('small', { textContent: 'The keeper still holds the bright ones.' }),
     el('ol', {}, ...shown.map((s, i) => {
       const item = el('li', { className: i >= heard ? 'ahead' : hand.includes(s) ? 'held' : '' }, sentence(s));
       const move = path && path[i];

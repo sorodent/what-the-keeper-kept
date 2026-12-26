@@ -62,6 +62,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
 .card { min-height: 6.5rem; padding: .9rem 1rem; border: 0; border-radius: 3px; text-align: left; background: var(--cloth); color: var(--ink); }
 .card:disabled { cursor: default; }
+.card:focus-visible { outline: 2px dashed var(--mist); }
 .card[aria-pressed=true] { box-shadow: 0 0 0 4px var(--lamp); }
 .card.waiting { background: #cfe0e0; }
 .card.waiting::before { content: 'Just heard'; display: block; font-size: .875rem; }
@@ -76,7 +77,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #choice button:hover, #actions button:hover { border-color: var(--lamp); }
 #choice .thought { text-align: left; }
 #actions .main { background: var(--lamp); border-color: var(--lamp); color: var(--ink); font-weight: 700; }
-#actions input { flex: 1; min-width: 12rem; padding: .6rem; font: inherit; }
+#choice { scroll-margin-bottom: 1rem; }
+#actions input { border: 0; border-radius: 3px; background: var(--cloth); color: var(--ink); flex: 1; min-width: 12rem; padding: .6rem; font: inherit; }
 small { display: block; font-size: .9rem; color: var(--mist); }
 
 /* For screen readers: what the pictures show. */
